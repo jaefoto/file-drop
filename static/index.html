@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fa">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>파일 받기 · 파일 전달</title>
+  <link rel="stylesheet" href="/f/static/style.css">
+  <script defer src="/f/static/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <a class="brand" href="/f/"><span class="brand-mark" aria-hidden="true"></span>파일 전달</a>
+      <nav aria-label="파일 전달 메뉴"><a id="nav-receive" href="/f/">받기</a><a id="nav-send" href="/f/send">보내기</a><button type="button" id="logout" hidden>로그아웃</button></nav>
+    </div>
+  </header>
+  <main>
+    <noscript>JavaScript를 켜 주세요.</noscript>
+    <section class="card" id="receive" hidden aria-labelledby="receive-title">
+      <h1 id="receive-title">파일 받기</h1>
+      <form id="lookup-form">
+        <label class="label" for="code">수령 코드</label>
+        <input id="code" class="code-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="0000" maxlength="32" required aria-describedby="lookup-message">
+        <button class="button primary wide" type="submit">파일 찾기</button>
+        <p class="message" id="lookup-message" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card" id="send" hidden aria-labelledby="send-title">
+      <h1 id="send-title">파일 보내기</h1>
+      <div id="owner-panel">
+        <p id="owner-message" role="status">로그인 확인 중…</p>
+        <button class="button secondary" type="button" id="recheck" hidden>다시 시도</button>
+      </div>
+      <form id="upload-form" hidden>
+        <label class="drop-zone" id="drop-zone">
+          <span class="upload-symbol" aria-hidden="true">↑</span>
+          <strong>보낼 파일 선택</strong>
+          <input id="picker" type="file" multiple>
+        </label>
+        <ul class="file-list" id="selected" aria-label="선택한 파일"></ul>
+        <div class="retention">
+          <label for="retention-days">보관 기간</label>
+          <select id="retention-days" name="retention_days"></select>
+        </div>
+        <button class="button primary wide" id="upload" type="submit" disabled>파일 올리기</button>
+        <progress id="upload-progress" max="100" value="0" aria-label="파일 업로드 진행률" hidden></progress>
+        <p class="message" id="upload-message" role="status"></p>
+      </form>
+      <details class="recent" id="recent" hidden>
+        <summary>보관 중인 파일</summary>
+        <ul id="recent-list" class="recent-list"></ul>
+      </details>
+      <p class="message" id="recent-message" role="status"></p>
+      <dialog id="delete-confirm" aria-labelledby="delete-question">
+        <h2 id="delete-question"></h2>
+        <p class="message" id="delete-message" role="alert"></p>
+        <div class="actions">
+          <button type="button" class="button secondary" id="cancel-delete" autofocus>취소</button>
+          <button type="button" class="button danger" id="confirm-delete">삭제</button>
+        </div>
+      </dialog>
+    </section>
+
+    <section class="card" id="sent" hidden aria-labelledby="sent-title">
+      <h1 id="sent-title" tabindex="-1">업로드 완료</h1>
+      <dl class="receipt">
+        <dt>받는 주소</dt><dd><a id="receive-address"></a></dd>
+        <dt>수령 코드</dt><dd><strong id="result-code" class="result-code"></strong></dd>
+      </dl>
+      <button class="button secondary wide" type="button" id="copy-code">코드 복사</button>
+      <label class="label" for="direct-url">다운로드 링크</label>
+      <div class="link-field"><input id="direct-url" readonly><button class="button secondary" type="button" id="copy-link">링크 복사</button></div>
+      <p class="fineprint" id="sent-expiry"></p>
+      <p class="message" id="copy-message" role="status"></p>
+      <button class="button primary wide" type="button" id="another">다른 파일 보내기</button>
+    </section>
+
+    <section class="card" id="share" hidden aria-labelledby="share-title">
+      <h1 id="share-title">전달받은 파일</h1>
+      <p class="message" id="share-summary" role="status">불러오는 중…</p>
+      <ul class="file-list downloads" id="downloads" aria-label="받을 파일"></ul>
+      <p class="fineprint" id="share-expiry"></p>
+      <div class="actions" id="share-actions" hidden><button class="button secondary" id="share-retry" type="button">다시 시도</button><a class="button secondary" href="/f/">코드 입력</a></div>
+    </section>
+  </main>
+</body>
+</html>

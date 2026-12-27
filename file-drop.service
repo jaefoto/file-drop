@@ -1,0 +1,33 @@
+[Unit]
+Description=Personal presentation file transfer
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=file-drop
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/file-drop
+Environment=DROP_DATA=/var/lib/file-drop
+Environment=DROP_RECEIVE_BASE=https://files.example.com
+Environment=DROP_RECEIVE_ENTRY=/
+Environment=DROP_SEND_URL=https://files.example.com/f/send
+LoadCredential=admin-pin.hash:/etc/file-drop/admin-pin.hash
+Environment=DROP_TRUST_PROXY=1
+ExecStart=/opt/file-drop/venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 1 --threads 8 --timeout 300 --no-control-socket app:app
+Restart=on-failure
+RestartSec=4
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

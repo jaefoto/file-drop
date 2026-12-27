@@ -1,0 +1,27 @@
+
+# Local account settings, work data and generated outputs
+.env
+.env.*
+!.env.example
+private/
+data/
+state/
+backups/
+evidence/
+verification/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
+*.jsonl
+*.log
+.DS_Store
+node_modules/
+.venv/
+.build/
+build/
+dist/
+xcuserdata/
+
+# Local run (PIN hash and uploads)
+local/

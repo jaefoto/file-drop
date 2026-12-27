@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fa">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>관리자 로그인 · 파일 전달</title>
+  <link rel="stylesheet" href="/f/static/style.css">
+  <script defer src="/f/static/login.js"></script>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <a class="brand" href="/f/"><span class="brand-mark" aria-hidden="true"></span>파일 전달</a>
+      <nav aria-label="파일 전달 메뉴"><a id="nav-receive" href="/f/">받기</a><a id="nav-send" href="/f/send" aria-current="page">보내기</a></nav>
+    </div>
+  </header>
+  <main>
+    <noscript>JavaScript를 켜 주세요.</noscript>
+    <section class="card" aria-labelledby="login-title">
+      <h1 id="login-title">관리자 로그인</h1>
+      <form id="pin-form" method="post" action="/f/api/login">
+        <label class="label" for="pin">4자리 PIN</label>
+        <input id="pin" class="code-input" type="password" inputmode="numeric" autocomplete="current-password" enterkeyhint="go" minlength="4" maxlength="4" pattern="[0-9]{4}" required aria-describedby="pin-message">
+        <button id="pin-submit" class="button primary wide" type="submit">로그인</button>
+        <p class="message error" id="pin-message" role="alert"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
