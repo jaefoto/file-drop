@@ -32,6 +32,7 @@ DEFAULT_DAYS = 3
 MAX_DAYS = 30
 EXTENSIONS = set("pptx ppt pdf doc docx hwp hwpx xls xlsx png jpg jpeg mp4 txt zip key ppsx mov mp3 csv webp".split())
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{32}")
+UPLOAD_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{16,64}")
 MISSING = "파일을 찾을 수 없거나 보관 시간이 끝났습니다."
 
 
@@ -74,6 +75,9 @@ def initialize():
                 PRIMARY KEY (token,position)
             );
             CREATE TABLE IF NOT EXISTS misses (peer TEXT NOT NULL, moment INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS uploads (
+                id TEXT PRIMARY KEY, token TEXT NOT NULL REFERENCES shares ON DELETE CASCADE
+            );
         """)
         admin.initialize(db)
 
@@ -305,9 +309,23 @@ def upload():
 
 
 def store_upload(length):
+    upload_id = request.headers.get("X-Upload-Id")
+    if upload_id is not None and not UPLOAD_ID_PATTERN.fullmatch(upload_id):
+        return error("업로드를 처음부터 다시 시도해 주세요.", 400)
     with storage_lock():
         cleanup_locked()
         with database() as db:
+            if upload_id is not None:
+                # A resend after a lost response returns the receipt that was already published.
+                sent = db.execute("""
+                    SELECT token,code,expires_at FROM uploads JOIN shares USING(token)
+                    WHERE id=? AND expires_at>?
+                """, (upload_id, int(time.time()))).fetchone()
+                if sent:
+                    # Read the resent body so the browser receives the receipt instead of a reset.
+                    while request.stream.read(MIB):
+                        pass
+                    return jsonify(code=sent["code"], url=f"/f/s/{sent['token']}", expires_at=sent["expires_at"]), 200
             used = db.execute("SELECT COALESCE(SUM(size),0) FROM files").fetchone()[0]
             active = db.execute("SELECT COUNT(*) FROM shares").fetchone()[0]
         quota_error = "보관 공간이 부족합니다. 보관 중인 파일을 삭제해 주세요."
@@ -351,6 +369,8 @@ def store_upload(length):
                 db.execute("INSERT INTO shares VALUES(?,?,?)", (token, code, expiry))
                 db.executemany("INSERT INTO files VALUES(?,?,?,?,?)",
                                [(token, *detail) for detail in details])
+                if upload_id is not None:
+                    db.execute("INSERT INTO uploads VALUES(?,?)", (upload_id, token))
                 published = stage.rename(BUNDLES / token)
             return jsonify(code=code, url=f"/f/s/{token}", expires_at=expiry), 201
         except sqlite3.Error:

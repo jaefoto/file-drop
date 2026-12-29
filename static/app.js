@@ -11,6 +11,9 @@ for (let day = 1; day <= 30; day++) {
 }
 let picked = [];
 let uploading = false;
+// One id per selection, kept across resends so a lost response cannot publish it twice.
+let uploadId = null;
+retentionDays.addEventListener('change', () => { uploadId = null; });
 let receiveEntry = new URL('/f', location.origin);
 
 function show(view) {
@@ -251,7 +254,7 @@ function listPicked() {
     remove.textContent = '빼기';
     remove.disabled = uploading;
     remove.setAttribute('aria-label', file.name + ' 빼기');
-    remove.addEventListener('click', () => { picked = picked.filter(f => f !== file); listPicked(); });
+    remove.addEventListener('click', () => { picked = picked.filter(f => f !== file); uploadId = null; listPicked(); });
     list.append(fileRow(file, remove));
   }
   byId('picker').disabled = uploading;
@@ -274,7 +277,10 @@ function addFiles(files) {
   }
   if (!error && next.length > maxFiles) error = '파일은 한 번에 15개까지 올릴 수 있습니다.';
   if (!error && next.reduce((sum, f) => sum + f.size, 0) > maxBytes) error = '한 번에 2 GiB까지 올릴 수 있습니다.';
-  if (!error) picked = next;
+  if (!error && next.length !== picked.length) {
+    picked = next;
+    uploadId = null;
+  }
   notify('upload-message', error, Boolean(error));
   listPicked();
 }
@@ -295,6 +301,7 @@ function uploadFiles() {
     const request = new XMLHttpRequest();
     request.open('POST', '/f/api/upload');
     request.responseType = 'json';
+    if (uploadId) request.setRequestHeader('X-Upload-Id', uploadId);
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) byId('upload-progress').value = Math.round(event.loaded / event.total * 100);
     };
@@ -319,6 +326,7 @@ byId('upload-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!picked.length || uploading) return;
   uploading = true;
+  uploadId ??= globalThis.crypto?.randomUUID?.() ?? null;
   listPicked();
   byId('upload-progress').value = 0;
   byId('upload-progress').hidden = false;
@@ -331,6 +339,7 @@ byId('upload-form').addEventListener('submit', async (event) => {
     byId('direct-url').value = localFileURL(result.url, receiveEntry.origin);
     byId('sent-expiry').textContent = expiryText(result.expires_at);
     picked = [];
+    uploadId = null;
     retentionDays.value = String(defaultDays);
     notify('copy-message');
     show('sent');
