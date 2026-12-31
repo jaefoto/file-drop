@@ -319,9 +319,12 @@ def store_upload(length):
                 # A resend after a lost response returns the receipt that was already published.
                 sent = db.execute("""
                     SELECT token,code,expires_at FROM uploads JOIN shares USING(token)
-                    WHERE id=? AND expires_at>?
-                """, (upload_id, int(time.time()))).fetchone()
-                if sent:
+                    WHERE id=?
+                """, (upload_id,)).fetchone()
+                if sent and sent["expires_at"] <= int(time.time()):
+                    # Expiry crossed during cleanup. Release the old ID before reusing it.
+                    cleanup_locked()
+                elif sent:
                     # Read the resent body so the browser receives the receipt instead of a reset.
                     while request.stream.read(MIB):
                         pass

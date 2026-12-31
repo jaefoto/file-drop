@@ -68,6 +68,22 @@ class ResendTests(unittest.TestCase):
         self.assertNotEqual(third.get_json()["url"], second.get_json()["url"])
         self.assertEqual(self.stored(), (1, 1))
 
+    def test_resend_expires_between_cleanup_and_receipt_lookup(self):
+        files = [("자료.pdf", b"slides")]
+        first = self.send(files).get_json()
+        cleanup = self.service.cleanup_locked
+
+        def cross_expiry():
+            cleanup()
+            clock.return_value = first["expires_at"]
+
+        with patch("time.time", return_value=first["expires_at"] - 1) as clock, \
+                patch.object(self.service, "cleanup_locked", side_effect=cross_expiry):
+            again = self.send(files)
+        self.assertEqual(again.status_code, 201)
+        self.assertNotEqual(again.get_json()["url"], first["url"])
+        self.assertEqual(self.stored(), (1, 1))
+
     def test_resend_while_first_attempt_is_still_storing_publishes_once(self):
         started, release = threading.Event(), threading.Event()
         original = self.service.filename_for
